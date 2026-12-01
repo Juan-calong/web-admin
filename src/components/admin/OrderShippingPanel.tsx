@@ -14,6 +14,7 @@ import {
   Wrench,
   CircleDot,
 } from "lucide-react";
+import { ManualPostalHandoff, type ManualPostalStatus } from "./ManualPostalHandoff";
 import { api } from "@/lib/api";
 import { apiErrorMessage } from "@/lib/apiError";
 import { endpoints } from "@/lib/endpoints";
@@ -52,6 +53,7 @@ type ShipmentStatus =
 type ShipmentProvider = "CORREIOS" | string;
 
 type ShipmentDetails = {
+  manualPostal?: ManualPostalStatus;
   id?: string;
   provider: ShipmentProvider;
   shipmentStatus: ShipmentStatus;
@@ -400,9 +402,11 @@ export function OrderShippingPanel({
     enabled: Boolean(orderId),
     retry: false,
     refetchOnWindowFocus: false,
+    refetchInterval: (query) => query.state.data?.manualPostal?.state === "REQUESTED" ? 15_000 : false,
   });
 
   const shipment = shippingQ.data;
+  const manualPostal = shipment?.manualPostal;
   const shipmentStatus = shipment?.shipmentStatus ?? "NOT_CREATED";
   const visualState = getShipmentVisualState(shipment);
 
@@ -685,6 +689,7 @@ export function OrderShippingPanel({
     printedM.isPending;
 
   const canGenerate =
+    !manualPostal &&
     eligibility.ok &&
     !busy &&
     !isGeneratingLabel &&
@@ -937,6 +942,8 @@ export function OrderShippingPanel({
             ) : null}
           </div>
         ) : null}
+
+        {manualPostal && <ManualPostalHandoff orderId={orderId} status={manualPostal} onChange={syncShippingQueries} />}
 
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           <Button
