@@ -31,3 +31,13 @@ test('editing a loaded form sends only changed fields, not blank values for unto
  await fiscal.updateAdminProductFiscal('synthetic-product',{...baseline,cest:'',unit:'un',ipiCst:''},baseline);
  assert.deepEqual(calls.at(-1),{cest:null});
 });
+
+test('transport is written through the fiscal endpoint without clearing existing fiscal data', async () => {
+ const transport = { classification: 'NON_DANGEROUS', sourceReference: 'SYNTHETIC-FDS',
+  carton: { reference: 'BOX-1', maxUnits: 4, maxTopLoadGrams: 0 } };
+ const previous = structuredClone((await fiscal.getAdminProductFiscal('synthetic-product')).fiscalData);
+ await fiscal.updateAdminProductFiscal('synthetic-product', { transport });
+ assert.deepEqual(calls.at(-1), { transport });
+ const loaded = await fiscal.getAdminProductFiscal('synthetic-product');
+ assert.deepEqual(loaded.fiscalData, { ...previous, transport });
+});

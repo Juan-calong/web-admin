@@ -14,7 +14,19 @@ export type ManualPostalStatus = {
   carrier?: string;
   service?: string;
   trackingCode?: string;
+  eligibility?: { state: "READY" | "BLOCKED"; code?: string };
 };
+
+function postalMessage(code?: string) {
+  if (["ORDER_ITEM_POSTAL_EVIDENCE_REQUIRED", "ORDER_POSTAL_CLASSIFICATION_UNCONFIRMED"].includes(code ?? "")) {
+    return "Confira a classificação de transporte de todos os itens para esta modalidade.";
+  }
+  if (code?.includes("CARTON") || code?.includes("PACKAGE") || code?.includes("PREFLIGHT")) {
+    return "Confira o endereço de entrega e o acondicionamento do pedido.";
+  }
+  if (code?.includes("CONTRACT") || code?.includes("SERVICE")) return "Confirme a modalidade contratada para este pedido.";
+  return "Confira os dados do pedido antes de solicitar a etiqueta.";
+}
 
 function readPdf(file: File): Promise<string> {
   if (file.size === 0 || file.size > 1024 * 1024) return Promise.reject(new Error("Use um PDF de até 1 MB."));
@@ -43,9 +55,7 @@ export function ManualPostalHandoff({ orderId, status, onChange }: {
     },
     onError: (error) => {
       const code = (error as { response?: { data?: { code?: string } } }).response?.data?.code;
-      toast.error(code === "ORDER_ITEM_POSTAL_EVIDENCE_REQUIRED" ?
-        "A modalidade dos Correios ainda não tem evidência válida para todos os itens." :
-        code || "Não foi possível atualizar a expedição.");
+      toast.error(code ? postalMessage(code) : "Não foi possível atualizar a expedição.");
       void onChange();
     },
   });
@@ -78,6 +88,9 @@ export function ManualPostalHandoff({ orderId, status, onChange }: {
 
   return (
     <section className="space-y-3 rounded-xl border p-4" aria-label="Exceção postal">
+      {status.eligibility && <p role="status">{
+        status.eligibility.state === "READY" ? "Modalidade disponível para os itens do pedido." : postalMessage(status.eligibility.code)
+      }</p>}
       {status.state === "AVAILABLE" && <Button type="button" disabled={request.isPending}
         onClick={() => request.mutate({ action: "ASSUME" })}>Assumir expedição</Button>}
       {status.state === "REQUESTED" && <>
@@ -86,8 +99,8 @@ export function ManualPostalHandoff({ orderId, status, onChange }: {
           onClick={() => request.mutate({ action: "CANCEL_GENERATE" })}>Cancelar solicitação</Button>}
       </>}
       {status.state === "OPERATOR" && (status.mine ? <>
-        <Button type="button" disabled={request.isPending}
-          onClick={() => request.mutate({ action: "GENERATE" })}>Gerar etiqueta Correios aprovada</Button>
+        <Button type="button" disabled={request.isPending || status.eligibility?.state === "BLOCKED"}
+          onClick={() => request.mutate({ action: "GENERATE" })}>Gerar etiqueta Correios</Button>
         <details>
           <summary className="cursor-pointer">Registrar etiqueta externa</summary>
           <form className="mt-3 grid gap-3" onSubmit={register}>

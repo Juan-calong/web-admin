@@ -23,6 +23,7 @@ import { ProductStatusPanel } from "@/components/admin/ProductStatusPanel";
 import {UmbrellaProductRegularization} from '@/components/admin/UmbrellaProductRegularization';
 import { ProductListTextarea } from '@/components/admin/ProductListTextarea';
 import { ProductFieldFeedback } from '@/components/admin/ProductFieldFeedback';
+import { ProductAutomation } from '@/components/admin/ProductAutomation';
 import { ProductFiscalField } from '@/components/admin/ProductFiscalField';
 import { checkDecimal, checkDecimalDraft, checkFiscal, checkWholeNumber, checkInteger, validProductPrice, fiscalErrorMessage, wouldExceedTextLimit, parseProductList, checkListChange, clearCorrectedListError, replaceScopedProductErrors, PRODUCT_FORM_LIMITS, resolveImageSelection, resolveVideoSelection, productImageContentType } from '@/lib/productFormRules';
 import { formatProductIssues } from '@/lib/productIssues';
@@ -722,8 +723,8 @@ export default function EditProductPage() {
       };
       return updateAdminProductFiscal(id, payload, fiscalQ.data?.fiscalData);
     },
-    onSuccess: async () => {
-      toast.success("Dados fiscais salvos na KeyFi. A sincronização com o Bling é uma etapa separada.");
+    onSuccess: async (data) => {
+      toast.success(data.automation?.fiscal.status === "VERIFIED" ? "Cadastro fiscal verificado no Bling." : "Dados fiscais salvos.");
       setConfirmedFiscalRevision(null);
       await qc.invalidateQueries({ queryKey: ["product-fiscal", id] });
     },
@@ -2512,6 +2513,12 @@ onClick={() => {
                       </div>
                     </div>
 
+                    {fiscalQ.data?.automation && (
+                      <ProductAutomation key={JSON.stringify(fiscalQ.data.automation.transport)} productId={id}
+                        automation={fiscalQ.data.automation} onChanged={async () => {
+                          await qc.invalidateQueries({ queryKey: ["product-fiscal", id] });
+                        }} />
+                    )}
                     <div className="rounded-2xl border border-slate-200 p-4">
                       <h4 className="mb-3 text-sm font-semibold text-slate-900">Integração Bling</h4>
                       <div className="grid gap-2">

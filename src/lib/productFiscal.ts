@@ -25,14 +25,26 @@ export type ProductFiscalReadiness = {
   warnings: string[];
 };
 
+export type ProductTransport = {
+  classification: "UNKNOWN" | "NON_DANGEROUS" | "RESTRICTED";
+  sourceReference: string;
+  carton?: { reference: string; maxUnits: number; maxTopLoadGrams: number };
+};
+
+export type ProductAutomationStatus = {
+  fiscal: { status: "PENDING" | "BLOCKED" | "VERIFIED"; code?: string };
+  transport: ProductTransport | null;
+};
+
 export type ProductFiscalResponse = {
   productId: string;
   fiscalData: ProductFiscalData | null;
   readiness: ProductFiscalReadiness;
   syncPlan?: ProductFiscalSyncPlan;
+  automation?: ProductAutomationStatus;
 };
 
-export type ProductFiscalInput = ProductFiscalData;
+export type ProductFiscalInput = ProductFiscalData & { transport?: ProductTransport };
 export type ProductFiscalSyncPlan = { blocked: boolean; reason?: string | null; legacyRevision: number | null; requiresRevision: boolean };
 
 export async function getAdminProductFiscal(productId: string) {
@@ -79,7 +91,7 @@ export async function updateAdminProductFiscal(productId: string, input: Product
   if (payload.itemType != null && payload.itemType !== "" && !/^(?:0[0-9]|10|99)$/.test(payload.itemType)) {
     throw new Error("Informe o código SPED aprovado pela responsável fiscal; rótulos legados precisam de revisão.");
   }
-  const { data } = await api.put(endpoints.adminProductFiscal.save(productId), payload);
+  const { data } = await api.put(endpoints.adminProductFiscal.save(productId), { ...payload, transport: input.transport });
   return (data?.item ?? data) as ProductFiscalResponse;
 }
 export type ProductBlingSyncResponse = {
