@@ -402,7 +402,10 @@ export function OrderShippingPanel({
     enabled: Boolean(orderId),
     retry: false,
     refetchOnWindowFocus: false,
-    refetchInterval: (query) => query.state.data?.manualPostal?.state === "REQUESTED" ? 15_000 : false,
+    refetchInterval: (query) => {
+      const postal = query.state.data?.manualPostal;
+      return postal?.state === "REQUESTED" || (postal?.automatic && postal.eligibility?.state === "READY") ? 15_000 : false;
+    },
   });
 
   const shipment = shippingQ.data;

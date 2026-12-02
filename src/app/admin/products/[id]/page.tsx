@@ -2513,29 +2513,26 @@ onClick={() => {
                       </div>
                     </div>
 
-                    {fiscalQ.data?.automation && (
-                      <ProductAutomation key={JSON.stringify(fiscalQ.data.automation.transport)} productId={id}
-                        automation={fiscalQ.data.automation} onChanged={async () => {
-                          await qc.invalidateQueries({ queryKey: ["product-fiscal", id] });
-                        }} />
-                    )}
+                    {fiscalQ.data?.automation && <ProductAutomation automation={fiscalQ.data.automation} />}
                     <div className="rounded-2xl border border-slate-200 p-4">
                       <h4 className="mb-3 text-sm font-semibold text-slate-900">Integração Bling</h4>
                       <div className="grid gap-2">
                         <Label>{FISCAL_FIELD_META.blingProductId.label}</Label>
                         <Input className="h-11 rounded-2xl border-slate-200 bg-slate-100" value={fiscalForm.blingProductId} readOnly />
                         <div className="text-xs text-slate-500">{FISCAL_FIELD_META.blingProductId.help}</div>
-                        <div className="text-xs text-slate-500">Use a sincronização para criar ou atualizar este produto no Bling com os dados fiscais atuais.</div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => syncBlingM.mutate()}
-                          disabled={syncDisabled}
-                          title={syncDisabledTitle}
-                        >
-                          {syncBlingM.isPending ? "Sincronizando…" : "Sincronizar com Bling"}
-                        </Button>
-                        <UmbrellaProductRegularization productId={id} linked={Boolean(fiscalQ.data?.fiscalData?.blingProductId)} disabled={hasUnsavedFiscalChanges||syncBlingM.isPending} onBusyChange={setSupervisedSyncBusy} onChanged={async()=>{await qc.invalidateQueries({queryKey:['product-fiscal',id]});}} />
+                        {!fiscalQ.data?.automation && <>
+                          <div className="text-xs text-slate-500">Use a sincronização para criar ou atualizar este produto no Bling com os dados fiscais atuais.</div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => syncBlingM.mutate()}
+                            disabled={syncDisabled}
+                            title={syncDisabledTitle}
+                          >
+                            {syncBlingM.isPending ? "Sincronizando…" : "Sincronizar com Bling"}
+                          </Button>
+                          <UmbrellaProductRegularization productId={id} linked={Boolean(fiscalQ.data?.fiscalData?.blingProductId)} disabled={hasUnsavedFiscalChanges||syncBlingM.isPending} onBusyChange={setSupervisedSyncBusy} onChanged={async()=>{await qc.invalidateQueries({queryKey:['product-fiscal',id]});}} />
+                        </>}
                           {hasUnsavedFiscalChanges ? (
                           <div className="text-xs text-amber-700">
                             Existem alterações fiscais não salvas. Salve antes de sincronizar.

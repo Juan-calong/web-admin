@@ -14,12 +14,13 @@ export type ManualPostalStatus = {
   carrier?: string;
   service?: string;
   trackingCode?: string;
+  automatic?: boolean;
   eligibility?: { state: "READY" | "BLOCKED"; code?: string };
 };
 
 function postalMessage(code?: string) {
-  if (["ORDER_ITEM_POSTAL_EVIDENCE_REQUIRED", "ORDER_POSTAL_CLASSIFICATION_UNCONFIRMED"].includes(code ?? "")) {
-    return "Confira a classificação de transporte de todos os itens para esta modalidade.";
+  if (["ORDER_ITEM_POSTAL_EVIDENCE_REQUIRED", "ORDER_POSTAL_CLASSIFICATION_UNCONFIRMED", "ORDER_POSTAL_CONTENT_UNCONFIRMED"].includes(code ?? "")) {
+    return "A modalidade ainda não está confirmada para todo o conteúdo do pedido.";
   }
   if (code?.includes("CARTON") || code?.includes("PACKAGE") || code?.includes("PREFLIGHT")) {
     return "Confira o endereço de entrega e o acondicionamento do pedido.";
@@ -44,12 +45,14 @@ export function ManualPostalHandoff({ orderId, status, onChange }: {
   onChange: () => Promise<unknown>;
 }) {
   const request = useMutation({
-    mutationFn: (body: Record<string, unknown>) => api.post(
+    mutationFn: (body: Record<string, unknown>) => status.automatic && body.action === "GENERATE"
+      ? api.post(endpoints.adminOrderShipping.generateLabel(orderId), {})
+      : api.post(
       `${endpoints.adminOrderShipping.byOrder(orderId)}/manual-postal`, body,
       { headers: { "Content-Type": "application/vnd.keyfi.postal+json" } },
     ),
     onSuccess: async ({ data }) => {
-      toast.success(data.state === "REQUESTED" ? "Geração solicitada." :
+      toast.success(data.state === "REQUESTED" || data.dispatchState === "QUEUED" ? "Geração solicitada." :
         data.state === "EXTERNAL" ? "Etiqueta externa registrada." : "Expedição sob responsabilidade do operador.");
       await onChange();
     },
@@ -91,7 +94,9 @@ export function ManualPostalHandoff({ orderId, status, onChange }: {
       {status.eligibility && <p role="status">{
         status.eligibility.state === "READY" ? "Modalidade disponível para os itens do pedido." : postalMessage(status.eligibility.code)
       }</p>}
-      {status.state === "AVAILABLE" && <Button type="button" disabled={request.isPending}
+      {status.automatic && status.eligibility?.state === "READY" && <Button type="button" disabled={request.isPending}
+        onClick={() => request.mutate({ action: "GENERATE" })}>Acompanhar geração da etiqueta</Button>}
+      {status.state === "AVAILABLE" && !status.automatic && <Button type="button" disabled={request.isPending}
         onClick={() => request.mutate({ action: "ASSUME" })}>Assumir expedição</Button>}
       {status.state === "REQUESTED" && <>
         <p>Geração solicitada aos Correios.</p>
