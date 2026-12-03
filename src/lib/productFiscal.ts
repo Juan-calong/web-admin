@@ -1,6 +1,8 @@
 import { api } from "@/lib/api";
 import { endpoints } from "@/lib/endpoints";
 
+export type TransportCondition = "STANDARD" | "GROUND_ONLY" | "OTHER";
+
 export type ProductFiscalData = {
   blingProductId?: string | null;
   fiscalDescription?: string | null;
@@ -31,13 +33,14 @@ export type ProductAutomationStatus = {
 
 export type ProductFiscalResponse = {
   productId: string;
+  transportCondition?: TransportCondition | null;
   fiscalData: ProductFiscalData | null;
   readiness: ProductFiscalReadiness;
   syncPlan?: ProductFiscalSyncPlan;
   automation?: ProductAutomationStatus;
 };
 
-export type ProductFiscalInput = ProductFiscalData;
+export type ProductFiscalInput = ProductFiscalData & { transportCondition?: TransportCondition };
 export type ProductFiscalSyncPlan = { blocked: boolean; reason?: string | null; legacyRevision: number | null; requiresRevision: boolean };
 
 export async function getAdminProductFiscal(productId: string) {
@@ -84,7 +87,7 @@ export async function updateAdminProductFiscal(productId: string, input: Product
   if (payload.itemType != null && payload.itemType !== "" && !/^(?:0[0-9]|10|99)$/.test(payload.itemType)) {
     throw new Error("Informe o código SPED aprovado pela responsável fiscal; rótulos legados precisam de revisão.");
   }
-  const { data } = await api.put(endpoints.adminProductFiscal.save(productId), payload);
+  const { data } = await api.put(endpoints.adminProductFiscal.save(productId), { ...payload, transportCondition: input.transportCondition });
   return (data?.item ?? data) as ProductFiscalResponse;
 }
 export type ProductBlingSyncResponse = {

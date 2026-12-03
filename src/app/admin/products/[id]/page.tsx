@@ -24,6 +24,7 @@ import {UmbrellaProductRegularization} from '@/components/admin/UmbrellaProductR
 import { ProductListTextarea } from '@/components/admin/ProductListTextarea';
 import { ProductFieldFeedback } from '@/components/admin/ProductFieldFeedback';
 import { ProductAutomation } from '@/components/admin/ProductAutomation';
+import { TransportConditionField } from '@/components/admin/TransportConditionField';
 import { ProductFiscalField } from '@/components/admin/ProductFiscalField';
 import { checkDecimal, checkDecimalDraft, checkFiscal, checkWholeNumber, checkInteger, validProductPrice, fiscalErrorMessage, wouldExceedTextLimit, parseProductList, checkListChange, clearCorrectedListError, replaceScopedProductErrors, PRODUCT_FORM_LIMITS, resolveImageSelection, resolveVideoSelection, productImageContentType } from '@/lib/productFormRules';
 import { formatProductIssues } from '@/lib/productIssues';
@@ -37,6 +38,7 @@ import {
   syncAdminProductToBling,
   updateAdminProductFiscal,
   type ProductFiscalInput,
+  type TransportCondition,
 } from "@/lib/productFiscal";
 
 import {
@@ -634,6 +636,7 @@ export default function EditProductPage() {
   const [lengthCm, setLengthCm] = useState("");
   const [packageVolumes, setPackageVolumes] = useState("1");
   const [fiscalForm, setFiscalForm] = useState<FiscalForm>(EMPTY_FISCAL_FORM);
+  const [transportCondition, setTransportCondition] = useState<TransportCondition | "">("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const focusFirstError = (errors: Record<string, string>) => {
     const key = Object.keys(errors)[0];
@@ -665,6 +668,7 @@ export default function EditProductPage() {
   };
   const product = productQ.data ?? null;
     useEffect(() => {
+    setTransportCondition(fiscalQ.data?.transportCondition ?? "");
     const fd = fiscalQ.data?.fiscalData;
     if (!fd) return setFiscalForm(EMPTY_FISCAL_FORM);
     setFiscalForm({
@@ -718,6 +722,8 @@ export default function EditProductPage() {
       if (Object.keys(errors).length) { focusFirstError(errors); throw new Error(Object.values(errors)[0]); }
       const payload: ProductFiscalInput = {
         ...fiscalForm,
+        transportCondition: transportCondition && transportCondition !== fiscalQ.data?.transportCondition
+          ? transportCondition : undefined,
         unit: fiscalForm.unit.toUpperCase(),
         tributaryUnit: fiscalForm.tributaryUnit.toUpperCase(),
       };
@@ -2513,6 +2519,7 @@ onClick={() => {
                       </div>
                     </div>
 
+                    <TransportConditionField value={transportCondition} onChange={setTransportCondition} />
                     {fiscalQ.data?.automation && <ProductAutomation automation={fiscalQ.data.automation} />}
                     <div className="rounded-2xl border border-slate-200 p-4">
                       <h4 className="mb-3 text-sm font-semibold text-slate-900">Integração Bling</h4>
@@ -2546,7 +2553,7 @@ onClick={() => {
                   <div className="flex flex-wrap gap-2">
                     <Button type="button" variant="outline" onClick={applyFiscalBasicDefaults}>Aplicar padrão básico</Button>
                     <Button type="button" onClick={() => saveFiscalM.mutate()} disabled={saveFiscalM.isPending}>
-                      {saveFiscalM.isPending ? "Salvando…" : "Salvar dados fiscais"}
+                      {saveFiscalM.isPending ? "Salvando…" : "Salvar dados fiscais e transporte"}
                     </Button>
                   </div>
                 </>

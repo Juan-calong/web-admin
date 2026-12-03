@@ -19,7 +19,7 @@ export type ManualPostalStatus = {
 };
 
 function postalMessage(code?: string) {
-  if (["ORDER_ITEM_POSTAL_EVIDENCE_REQUIRED", "ORDER_POSTAL_CLASSIFICATION_UNCONFIRMED", "ORDER_POSTAL_CONTENT_UNCONFIRMED"].includes(code ?? "")) {
+  if (["ORDER_ITEM_POSTAL_EVIDENCE_REQUIRED", "ORDER_POSTAL_CLASSIFICATION_UNCONFIRMED", "ORDER_POSTAL_CONTENT_UNCONFIRMED", "ORDER_POSTAL_OTHER_CONDITION", "ORDER_POSTAL_GROUND_SERVICE_UNCONFIRMED", "ORDER_POSTAL_PRESENTATION_CHANGED"].includes(code ?? "")) {
     return "A modalidade ainda não está confirmada para todo o conteúdo do pedido.";
   }
   if (code?.includes("CARTON") || code?.includes("PACKAGE") || code?.includes("PREFLIGHT")) {

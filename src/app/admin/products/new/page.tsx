@@ -8,12 +8,13 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { endpoints } from "@/lib/endpoints";
 import { apiErrorMessage } from "@/lib/apiError";
-import { ProductFiscalInput, updateAdminProductFiscal } from "@/lib/productFiscal";
+import { ProductFiscalInput, type TransportCondition, updateAdminProductFiscal } from "@/lib/productFiscal";
 import { postCreationAction, submitProductWithFiscalRecovery, type FiscalRecoveryResult } from '@/lib/productFiscalRecovery';
 import { checkDecimal, checkDecimalDraft, checkFiscal, checkWholeNumber, checkInteger, validProductPrice, fiscalErrorMessage, wouldExceedTextLimit, parseProductList, checkListChange, clearCorrectedListError, replaceScopedProductErrors, PRODUCT_FORM_LIMITS, resolveImageSelection, resolveVideoSelection, productImageContentType } from '@/lib/productFormRules';
 import { formatProductIssues } from '@/lib/productIssues';
 import { ProductListTextarea } from '@/components/admin/ProductListTextarea';
 import { ProductFieldFeedback } from '@/components/admin/ProductFieldFeedback';
+import { TransportConditionField } from '@/components/admin/TransportConditionField';
 import { ProductFiscalField } from '@/components/admin/ProductFiscalField';
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -309,6 +310,8 @@ export default function NewProductPage() {
   const [videoShowInGallery, setVideoShowInGallery] = useState(true);
   const [videoThumbnailUrl, setVideoThumbnailUrl] = useState("");
   const [fiscalForm, setFiscalForm] = useState<FiscalForm>(EMPTY_FISCAL_FORM);
+  const [transportCondition, setTransportCondition] = useState<TransportCondition | "">("");
+  const hasFiscalOrTransport = hasFiscalDraftValues(fiscalForm) || Boolean(transportCondition);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [createdProductId, setCreatedProductId] = useState<string | null>(null);
   const [fiscalRecoveryReason, setFiscalRecoveryReason] = useState<string | null>(null);
@@ -687,13 +690,14 @@ export default function NewProductPage() {
   };
   const saveFiscalProduct = async (id: string, values: FiscalForm) => {
     const fiscalPayload: ProductFiscalInput = { ...values, unit: values.unit.toUpperCase(), tributaryUnit: values.tributaryUnit.toUpperCase() };
-    await updateAdminProductFiscal(id, fiscalPayload);
+    await updateAdminProductFiscal(id, { ...fiscalPayload, transportCondition: transportCondition || undefined });
   };
 
   const createM = useMutation<FiscalRecoveryResult>({
     mutationFn: async () => {
       if (submissionInFlightRef.current) throw new Error('Envio em andamento. Aguarde.');
       if (completedRef.current) throw new Error('Este produto já foi salvo.');
+      if (!transportCondition) throw new Error('Selecione a condição de transporte na seção Fiscal / NF-e.');
       submissionInFlightRef.current = true;
       try {
       const existingProductId = createdProductIdRef.current;
@@ -701,7 +705,7 @@ export default function NewProductPage() {
         const action = postCreationAction({
           mediaError: Boolean(postCreationError),
           fiscalError: Boolean(fiscalRecoveryReason),
-          hasFiscalCurrent: hasFiscalDraftValues(fiscalForm),
+          hasFiscalCurrent: hasFiscalOrTransport,
         });
         if (action === 'open-product') {
           return { status: 'open-product', productId: existingProductId, createdNow: false, mediaPending: Boolean(postCreationError) };
@@ -834,7 +838,7 @@ export default function NewProductPage() {
       const howToUse = parseStringList(howToUseText);
       if (howToUse.length) payload.howToUse = howToUse;
 
-      const hasFiscal = hasFiscalDraftValues(fiscalForm);
+      const hasFiscal = hasFiscalOrTransport;
       setHadFiscalOnCreate(hasFiscal);
 
       const result = await submitProductWithFiscalRecovery({
@@ -937,7 +941,7 @@ export default function NewProductPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            {(!createdProductId || !hasFiscalDraftValues(fiscalForm)) && <Button
+            {(!createdProductId || !hasFiscalOrTransport) && <Button
               type="button"
               variant="outline"
               className="h-12 rounded-2xl border-slate-200 bg-white px-6 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
@@ -959,7 +963,7 @@ export default function NewProductPage() {
               className="h-12 rounded-2xl bg-[#18a999] px-6 text-sm font-semibold text-white shadow-sm hover:bg-[#159989]"
             >
               {createM.isPending ? (createdProductId ? 'Concluindo...' : 'Criando...') : createdProductId
-                ? postCreationAction({ mediaError: Boolean(postCreationError), fiscalError: Boolean(fiscalRecoveryReason), hasFiscalCurrent: hasFiscalDraftValues(fiscalForm) }) === 'open-product'
+                ? postCreationAction({ mediaError: Boolean(postCreationError), fiscalError: Boolean(fiscalRecoveryReason), hasFiscalCurrent: hasFiscalOrTransport }) === 'open-product'
                   ? 'Abrir produto criado'
                   : fiscalRecoveryReason ? 'Tentar salvar dados fiscais novamente' : 'Salvar dados fiscais e abrir produto'
                 : 'Criar Produto'}
@@ -1380,7 +1384,8 @@ export default function NewProductPage() {
 
               <Card className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
               <CardContent className="p-5 sm:p-7">
-                <SectionHeader icon={<Package2 className="h-5 w-5" />} title="Fiscal / NF-e" subtitle="Opcional na criação. Você pode preencher agora ou completar depois." />
+                <SectionHeader icon={<Package2 className="h-5 w-5" />} title="Fiscal / NF-e" subtitle="Escolha a condição de transporte. Os dados fiscais podem ser completados depois." />
+                <TransportConditionField value={transportCondition} onChange={setTransportCondition} />
                 <div className={`rounded-2xl border p-3 text-sm ${hasFiscalDraftValues(fiscalForm) ? "border-amber-200 bg-amber-50 text-amber-800" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
                   <p className="font-medium">{hasFiscalDraftValues(fiscalForm) ? "Os dados fiscais serão salvos junto com o produto." : "Dados fiscais ainda não preenchidos. Você pode completar depois."}</p>
                 </div>
