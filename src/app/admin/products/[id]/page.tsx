@@ -722,7 +722,8 @@ export default function EditProductPage() {
       if (Object.keys(errors).length) { focusFirstError(errors); throw new Error(Object.values(errors)[0]); }
       const payload: ProductFiscalInput = {
         ...fiscalForm,
-        transportCondition: transportCondition && transportCondition !== fiscalQ.data?.transportCondition
+        transportCondition: transportCondition && (transportCondition !== fiscalQ.data?.transportCondition ||
+          fiscalForm.gtin.trim() !== (fiscalQ.data?.fiscalData?.gtin ?? ""))
           ? transportCondition : undefined,
         unit: fiscalForm.unit.toUpperCase(),
         tributaryUnit: fiscalForm.tributaryUnit.toUpperCase(),
@@ -741,8 +742,9 @@ export default function EditProductPage() {
     },
   });
     const hasUnsavedFiscalChanges = useMemo(
-    () => hasUnsavedFiscalFormChanges(fiscalForm, fiscalQ.data?.fiscalData as Partial<FiscalForm> | undefined),
-    [fiscalForm, fiscalQ.data?.fiscalData],
+    () => hasUnsavedFiscalFormChanges(fiscalForm, fiscalQ.data?.fiscalData as Partial<FiscalForm> | undefined) ||
+      transportCondition !== (fiscalQ.data?.transportCondition ?? ""),
+    [fiscalForm, fiscalQ.data?.fiscalData, fiscalQ.data?.transportCondition, transportCondition],
   );
   const syncDisabled = supervisedSyncBusy ||
     fiscalQ.data?.readiness?.ready !== true || !fiscalQ.data?.syncPlan || fiscalQ.data.syncPlan.blocked || (fiscalQ.data.syncPlan.requiresRevision && !revisionConfirmed) || saveFiscalM.isPending || syncBlingM.isPending || hasUnsavedFiscalChanges;
