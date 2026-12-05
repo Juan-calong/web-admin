@@ -31,3 +31,12 @@ test('a confirmed choice does not repeat the confirmation instruction', () => {
   assert.match(page, /value="STANDARD" selected=""/);
   assert.doesNotMatch(page, /Confirme a condição de transporte/);
 });
+
+const contractDirectory = process.env.KEYFI_RC1_CONTRACT_DIR;
+test('the candidate response restores the confirmed Admin choice', { skip: !contractDirectory }, () => {
+  const saved = JSON.parse(readFileSync(contractDirectory + '/admin-transport.json', 'utf8'));
+  assert.equal(saved.transportConditionStatus, 'CONFIRMED');
+  const page = render({ value: saved.transportCondition, confirmationRequired: false });
+  assert.match(page, /value="STANDARD" selected=""/);
+  assert.doesNotMatch(page, /Confirme a condição de transporte/);
+});
