@@ -2521,7 +2521,11 @@ onClick={() => {
                       </div>
                     </div>
 
-                    <TransportConditionField value={transportCondition} onChange={setTransportCondition} />
+                    <TransportConditionField
+                      value={transportCondition}
+                      onChange={setTransportCondition}
+                      confirmationRequired={fiscalQ.data?.transportConditionStatus === "CONFIRMATION_REQUIRED"}
+                    />
                     {fiscalQ.data?.automation && <ProductAutomation automation={fiscalQ.data.automation} />}
                     <div className="rounded-2xl border border-slate-200 p-4">
                       <h4 className="mb-3 text-sm font-semibold text-slate-900">Integração Bling</h4>

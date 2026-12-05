@@ -2,11 +2,16 @@ import { useId } from "react";
 import { Label } from "@/components/ui/label";
 import type { TransportCondition } from "@/lib/productFiscal";
 
-export function TransportConditionField({ value, onChange }: {
+export function TransportConditionField({ value, onChange, confirmationRequired = false }: {
   value: TransportCondition | "";
   onChange: (value: TransportCondition | "") => void;
+  confirmationRequired?: boolean;
 }) {
   const id = useId();
+  const help = {
+    GROUND_ONLY: "Use quando o produto é aceito no fluxo postal terrestre e tem restrição aérea.",
+    OTHER: "A expedição aguarda uma modalidade compatível ou a confirmação da condição.",
+  };
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>Condição de transporte</Label>
@@ -18,10 +23,8 @@ export function TransportConditionField({ value, onChange }: {
         <option value="OTHER">OUTRA CONDIÇÃO</option>
       </select>
       <p id={id + "-help"} className="text-sm text-muted-foreground">
-        {value === "GROUND_ONLY"
-          ? "Use quando o produto é aceito no fluxo postal terrestre e tem restrição aérea."
-          : value === "OTHER"
-            ? "A expedição aguarda uma modalidade compatível ou a confirmação da condição."
+        {confirmationRequired ? "Confirme a condição de transporte e salve o cadastro para habilitar novas cotações."
+          : (value === "GROUND_ONLY" || value === "OTHER") ? help[value]
             : "Consulte o fornecedor para a apresentação cadastrada."}
       </p>
     </div>

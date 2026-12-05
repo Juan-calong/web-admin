@@ -34,6 +34,7 @@ export type ProductAutomationStatus = {
 export type ProductFiscalResponse = {
   productId: string;
   transportCondition?: TransportCondition | null;
+  transportConditionStatus?: "CONFIRMED" | "CONFIRMATION_REQUIRED" | "NOT_SET";
   fiscalData: ProductFiscalData | null;
   readiness: ProductFiscalReadiness;
   syncPlan?: ProductFiscalSyncPlan;
