@@ -2,10 +2,11 @@ import { useId } from "react";
 import { Label } from "@/components/ui/label";
 import type { TransportCondition } from "@/lib/productFiscal";
 
-export function TransportConditionField({ value, onChange, confirmationRequired = false }: {
+export function TransportConditionField({ value, onChange, confirmationRequired = false, imported = false }: {
   value: TransportCondition | "";
   onChange: (value: TransportCondition | "") => void;
   confirmationRequired?: boolean;
+  imported?: boolean;
 }) {
   const id = useId();
   const help = {
@@ -24,6 +25,7 @@ export function TransportConditionField({ value, onChange, confirmationRequired 
       </select>
       <p id={id + "-help"} className="text-sm text-muted-foreground">
         {confirmationRequired ? "Confirme a condição de transporte e salve o cadastro para habilitar novas cotações."
+          : imported && value === "STANDARD" ? "Condição mantida do histórico do produto. As cotações seguem habilitadas; altere somente se a condição mudou."
           : (value === "GROUND_ONLY" || value === "OTHER") ? help[value]
             : "Consulte o fornecedor para a apresentação cadastrada."}
       </p>

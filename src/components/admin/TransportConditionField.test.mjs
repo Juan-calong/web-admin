@@ -26,6 +26,14 @@ test('an imported condition is visibly pending without preselecting PADRÃO', ()
   assert.doesNotMatch(page, /value="STANDARD" selected=""/);
 });
 
+test('a valid historical PADRÃO is shown in force, without asking Nicolas to confirm it', () => {
+  const page = render({ value: 'STANDARD', imported: true });
+  assert.match(page, /value="STANDARD" selected=""/);
+  assert.match(page, /Condição mantida do histórico do produto/);
+  assert.doesNotMatch(page, /Confirme a condição de transporte/);
+  assert.doesNotMatch(render({ value: 'OTHER', imported: true }), /Condição mantida do histórico/);
+});
+
 test('a confirmed choice does not repeat the confirmation instruction', () => {
   const page = render({ value: 'STANDARD' });
   assert.match(page, /value="STANDARD" selected=""/);

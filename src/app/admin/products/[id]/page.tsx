@@ -722,8 +722,11 @@ export default function EditProductPage() {
       if (Object.keys(errors).length) { focusFirstError(errors); throw new Error(Object.values(errors)[0]); }
       const payload: ProductFiscalInput = {
         ...fiscalForm,
+        // An imported (historical) condition is only replaced when Nicolas changes the selection: a GTIN edit then
+        // asks for the choice again instead of silently recording the pre-filled value as his.
         transportCondition: transportCondition && (transportCondition !== fiscalQ.data?.transportCondition ||
-          fiscalForm.gtin.trim() !== (fiscalQ.data?.fiscalData?.gtin ?? ""))
+          (fiscalQ.data?.transportConditionStatus !== "IMPORTED" &&
+            fiscalForm.gtin.trim() !== (fiscalQ.data?.fiscalData?.gtin ?? "")))
           ? transportCondition : undefined,
         unit: fiscalForm.unit.toUpperCase(),
         tributaryUnit: fiscalForm.tributaryUnit.toUpperCase(),
@@ -2525,6 +2528,8 @@ onClick={() => {
                       value={transportCondition}
                       onChange={setTransportCondition}
                       confirmationRequired={fiscalQ.data?.transportConditionStatus === "CONFIRMATION_REQUIRED"}
+                      imported={fiscalQ.data?.transportConditionStatus === "IMPORTED" &&
+                        transportCondition === fiscalQ.data?.transportCondition}
                     />
                     {fiscalQ.data?.automation && <ProductAutomation automation={fiscalQ.data.automation} />}
                     <div className="rounded-2xl border border-slate-200 p-4">
