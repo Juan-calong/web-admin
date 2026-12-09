@@ -25,6 +25,7 @@ import { ProductListTextarea } from '@/components/admin/ProductListTextarea';
 import { ProductFieldFeedback } from '@/components/admin/ProductFieldFeedback';
 import { ProductAutomation } from '@/components/admin/ProductAutomation';
 import { TransportConditionField } from '@/components/admin/TransportConditionField';
+import { finishProductSave } from '@/lib/productSave';
 import { ProductFiscalField } from '@/components/admin/ProductFiscalField';
 import { checkDecimal, checkDecimalDraft, checkFiscal, checkWholeNumber, checkInteger, validProductPrice, fiscalErrorMessage, wouldExceedTextLimit, parseProductList, checkListChange, clearCorrectedListError, replaceScopedProductErrors, PRODUCT_FORM_LIMITS, resolveImageSelection, resolveVideoSelection, productImageContentType } from '@/lib/productFormRules';
 import { formatProductIssues } from '@/lib/productIssues';
@@ -1052,9 +1053,15 @@ useEffect(() => {
     onSuccess: async () => {
       clearDraft(id);
       toast.success("Produto salvo.");
-      await qc.invalidateQueries({ queryKey: ["products"] });
-      await qc.invalidateQueries({ queryKey: ["product", id] });
-      router.replace(returnTo);
+      await finishProductSave({
+        pendingFiscal: hasUnsavedFiscalChanges,
+        saveFiscal: () => saveFiscalM.mutateAsync(),
+        leave: async () => {
+          await qc.invalidateQueries({ queryKey: ["products"] });
+          await qc.invalidateQueries({ queryKey: ["product", id] });
+          router.replace(returnTo);
+        },
+      });
     },
     onError: (err: unknown) => {
       const details = formatProductIssues((err as { response?: { data?: unknown } })?.response?.data);
